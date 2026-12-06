@@ -10,7 +10,7 @@ Raspberry Pi 4B-based pocket terminal. This repository is the home for the PT35'
 
 ## FMI Print Pet
 
-The [Print Pet](print_station/README.md) is a separate Orange Pi receipt kiosk in this repository. The [Creative Receipts guide](print_station/CREATIVE_RECEIPTS.md) covers the Epson, guest tools, NFC and e-paper authorization, diagnostics and deployment.
+The [Print Pet](print_station/README.md) is a separate Orange Pi receipt kiosk in this repository. The [Creative Freedom guide](print_station/CREATIVE_FREEDOM.md) explains Receipt Designer and Meme Studio. The [Creative Receipts guide](print_station/CREATIVE_RECEIPTS.md) covers the Epson, guest tools, NFC and e-paper authorization, diagnostics and deployment.
 
 ## Related projects
 - [Collar Pet](https://github.com/DakotaWolfi/collar-pet) — Collar Pet firmware and ST25DV16K mailbox endpoint
