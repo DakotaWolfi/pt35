@@ -1,0 +1,62 @@
+name: Print Pet
+
+on:
+  push:
+    paths: ["print_station/**", ".github/workflows/print-pet.yml"]
+  pull_request:
+    paths: ["print_station/**", ".github/workflows/print-pet.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  unit:
+    name: Unit tests (Python ${{ matrix.python }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        # The station runs Debian Trixie: Python 3.13 with Pillow 11.1.
+        include:
+          - { python: "3.13", pillow: "Pillow==11.1.0" }
+          - { python: "3.12", pillow: "Pillow" }
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: ${{ matrix.python }}
+      - run: sudo apt-get update && sudo apt-get install -y fonts-dejavu-core device-tree-compiler
+      - run: pip install "${{ matrix.pillow }}" qrcode smbus2 cryptography -r print_station/requirements-preview.txt
+      - run: python -m compileall -q print_station
+      - run: find print_station -name '*.sh' -print0 | xargs -0 -n1 bash -n
+      - run: python -m unittest discover -s tests
+        working-directory: print_station
+
+  browser:
+    name: Browser checks (${{ matrix.suite }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        suite: [creative, studio, physical]
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.13"
+      - run: sudo apt-get update && sudo apt-get install -y fonts-dejavu-core
+      - run: pip install Pillow qrcode smbus2 cryptography playwright -r print_station/requirements-preview.txt
+      - run: playwright install --with-deps chromium
+      - name: Run browser checks
+        shell: bash
+        run: |
+          set -o pipefail
+          python print_station/tests/browser_${{ matrix.suite }}.py 2>&1 | tee browser.log
+      - name: Summarise failure
+        if: failure()
+        run: |
+          detail=$(grep -v 'HTTP/1.1"' browser.log | tail -n 30 | sed 's/%/%25/g' | awk '{printf "%s%%0A", $0}')
+          echo "::error title=browser_${{ matrix.suite }}::$detail"
